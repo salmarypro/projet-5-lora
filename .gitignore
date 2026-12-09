@@ -1,0 +1,49 @@
+# --- Données lourdes (jamais dans Git) ---
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# --- Modèles, poids et checkpoints ---
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.onnx
+outputs/
+checkpoints/
+runs/
+wandb/
+lightning_logs/
+
+# --- Cache Hugging Face ---
+.cache/
+huggingface/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Notebooks ---
+.ipynb_checkpoints/
+
+# --- Secrets ---
+.env
+*.token
+
+# --- Système / éditeur ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Résultats volumineux (garder les figures et tableaux légers) ---
+results/samples/**/*.zip

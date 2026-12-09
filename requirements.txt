@@ -1,0 +1,33 @@
+# Environnement de référence (Python 3.10 ou 3.11).
+# Installer PyTorch séparément selon le GPU/CUDA : https://pytorch.org/get-started/locally/
+
+torch>=2.2
+torchvision>=0.17
+
+# Modèle et entraînement
+diffusers>=0.30
+transformers>=4.44
+peft>=0.12
+accelerate>=0.33
+safetensors>=0.4
+
+# Données
+datasets>=2.20
+Pillow>=10.0
+imagehash>=4.3
+requests>=2.31
+pandas>=2.0
+pyyaml>=6.0
+
+# Évaluation
+torchmetrics>=1.4
+open_clip_torch>=2.26
+matplotlib>=3.8
+
+# Démo
+gradio>=4.40
+
+# Notebooks et qualité
+jupyter>=1.0
+pytest>=8.0
+ruff>=0.5
