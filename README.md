@@ -17,7 +17,7 @@ Le cahier des charges est dans [docs/Projet5_LoRA.md](docs/Projet5_LoRA.md).
 |---|---|---|
 | 0 | Structure du dépôt et environnement | fait |
 | 1 | Données : collecte, licences, légendes | fait (38 images : 30 train, 8 test) |
-| 2 | Baseline (modèle sans LoRA) | à faire |
+| 2 | Baseline (modèle sans LoRA) | code prêt, à exécuter sur GPU (Colab) |
 | 3 | Première LoRA | à faire |
 | 4 | Grille d'expériences (rangs, étapes) | à faire |
 | 5 | Évaluation | à faire |
@@ -58,13 +58,39 @@ Pas de GPU local : la préparation des données se fait sur CPU, l'entraînement
 l'évaluation sur Google Colab ou Kaggle (GPU T4).
 
 ```bash
-# Données (CPU, local) — voir data/DATASET_CARD.md
-set PYTHONPATH=src
-python -m lora_zellige.data_collect --config configs/data.yaml
-python -m lora_zellige.data_prepare --config configs/data.yaml
+# 1. Données (CPU) : retélécharge exactement les 38 images retenues, puis les prépare
+python -m lora_zellige.data_collect --from-selection data/selection.txt
+python -m lora_zellige.data_prepare
+
+# 2. Baseline (GPU) : générations, métriques, planches
+python -m lora_zellige.generate --config configs/baseline.yaml
+python -m lora_zellige.metrics  --config configs/baseline.yaml
+python -m lora_zellige.viz      --config configs/baseline.yaml
 ```
 
-Les commandes d'entraînement, d'évaluation et de démo seront ajoutées au fil des phases.
+Sur Colab, tout est enchaîné dans [notebooks/02_baseline.ipynb](notebooks/02_baseline.ipynb).
+Les mêmes commandes, avec `--lora-path` et `--lora-scale`, évaluent chaque LoRA.
+
+### Protocole d'évaluation (commun à toutes les expériences)
+
+| Catégorie de prompts | Rôle |
+|---|---|
+| `in_domain` (5) | scènes de zellige absentes de l'entraînement |
+| `transfer` (5) | style zellige sur des objets nouveaux (généralisation) |
+| `out_of_domain` (4) | sans jeton déclencheur : vérifie que le modèle n'est pas dégradé |
+| `test_captions` (8) | légendes des 8 images de test, comparées aux vraies images |
+
+Chaque prompt est généré avec 3 seeds fixes. Métriques : `clip_t` (respect du texte),
+`style_sim` et `ref_sim` (style, généralisation), `max_train_sim` (mémorisation),
+`seed_sim` (diversité), temps par image et VRAM maximale (coût).
+
+### Tests
+
+```bash
+pytest                                                          # tests unitaires
+python -m lora_zellige.generate --config tests/smoke.yaml --limit 3   # chaîne complète sur CPU,
+python -m lora_zellige.metrics  --config tests/smoke.yaml             # modèles miniatures
+```
 
 ## Résultats principaux
 
