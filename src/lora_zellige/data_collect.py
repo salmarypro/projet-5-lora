@@ -52,6 +52,21 @@ def search(session: requests.Session, cfg: dict, query: str) -> list[dict]:
     return pages
 
 
+def fetch_pageids(session: requests.Session, cfg: dict, pageids: list[str]) -> list[dict]:
+    """Retourne les pages de fichiers désignées par leur identifiant (reconstitution exacte)."""
+    pages: list[dict] = []
+    for i in range(0, len(pageids), 50):
+        params = {
+            "action": "query", "format": "json", "pageids": "|".join(pageids[i:i + 50]),
+            "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+            "iiurlwidth": cfg["download_width"],
+        }
+        data = session.get(cfg["api_url"], params=params, timeout=60).json()
+        pages.extend(data.get("query", {}).get("pages", {}).values())
+        time.sleep(1)
+    return pages
+
+
 def to_record(page: dict, cfg: dict) -> dict | None:
     info = (page.get("imageinfo") or [{}])[0]
     if info.get("mime") not in ("image/jpeg", "image/png"):
@@ -78,6 +93,10 @@ def to_record(page: dict, cfg: dict) -> dict | None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/data.yaml")
+    parser.add_argument(
+        "--from-selection", metavar="FICHIER",
+        help="télécharge exactement les fichiers listés (ex. data/selection.txt) au lieu de chercher",
+    )
     args = parser.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["collect"]
 
@@ -87,15 +106,29 @@ def main() -> None:
     session.headers["User-Agent"] = cfg["user_agent"]
 
     records: dict[str, dict] = {}
-    for query in cfg["queries"]:
-        pages = search(session, cfg, query)
-        kept = 0
-        for page in pages:
+    if args.from_selection:
+        names = [
+            line.strip() for line in Path(args.from_selection).read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.startswith("#")
+        ]
+        for page in fetch_pageids(session, cfg, [Path(n).stem for n in names]):
             rec = to_record(page, cfg)
-            if rec and rec["file"] not in records:
+            if rec:
                 records[rec["file"]] = rec
-                kept += 1
-        print(f"{query!r}: {len(pages)} résultats, {kept} nouveaux retenus")
+        missing = set(names) - set(records)
+        if missing:
+            print(f"Attention, fichiers introuvables ou exclus : {sorted(missing)}")
+        print(f"{len(records)}/{len(names)} fichiers de la sélection retrouvés")
+    else:
+        for query in cfg["queries"]:
+            pages = search(session, cfg, query)
+            kept = 0
+            for page in pages:
+                rec = to_record(page, cfg)
+                if rec and rec["file"] not in records:
+                    records[rec["file"]] = rec
+                    kept += 1
+            print(f"{query!r}: {len(pages)} résultats, {kept} nouveaux retenus")
 
     for rec in records.values():
         dest = raw / rec["file"]
