@@ -1,0 +1,41 @@
+# Jeu de prompts d'évaluation, identique pour toutes les expériences (baseline et LoRA).
+# Le jeton déclencheur est ajouté automatiquement aux catégories où use_trigger = true.
+# Pour le score CLIP, le jeton est retiré : CLIP ne le connaît pas.
+
+trigger: "zlg_style, zellige mosaic, "
+seeds: [0, 1, 2]
+
+categories:
+  in_domain:
+    use_trigger: true
+    description: "Scènes typiques du zellige, absentes du jeu d'entraînement"
+    prompts:
+      - "a large star rosette in blue, green and white glazed tiles"
+      - "a riad courtyard wall covered with geometric tilework"
+      - "a wall fountain with a tiled arched niche"
+      - "a tiled floor with an eight-point star pattern in terracotta and green"
+      - "close-up of a tile border with black and white interlacing bands"
+
+  transfer:
+    use_trigger: true
+    description: "Généralisation : style zellige appliqué à des objets ou lieux nouveaux"
+    prompts:
+      - "a teapot decorated with geometric tile patterns"
+      - "a modern bathroom with tiled walls"
+      - "a swimming pool lined with geometric tiles"
+      - "a bicycle frame covered in mosaic tiles"
+      - "a staircase with tiled risers"
+
+  out_of_domain:
+    use_trigger: false
+    description: "Hors domaine : vérifie que l'adaptation ne dégrade pas le modèle"
+    prompts:
+      - "a cat sleeping on a sofa"
+      - "a red car parked in a snowy street"
+      - "a bowl of fruit on a wooden table"
+      - "a lighthouse on a cliff at sunset"
+
+  # Les légendes des 8 images de test, comparées aux vraies images (généralisation).
+  test_captions:
+    use_trigger: false        # les légendes contiennent déjà le jeton
+    from_metadata: data/processed/test/metadata.jsonl

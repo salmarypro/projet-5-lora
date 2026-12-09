@@ -1,0 +1,30 @@
+# Phase 2 : baseline, modèle de base sans LoRA.
+# Les mêmes paramètres de génération servent pour toutes les expériences LoRA.
+
+run_name: baseline
+
+model:
+  id: stable-diffusion-v1-5/stable-diffusion-v1-5   # licence CreativeML OpenRAIL-M
+  resolution: 512
+
+generation:
+  steps: 25
+  guidance_scale: 7.5
+  scheduler: dpm_solver_multistep
+  negative_prompt: "blurry, low quality, watermark, text, signature, deformed"
+  prompts_file: configs/prompts.yaml
+
+lora:
+  path: null          # chemin vers les poids LoRA (null = modèle de base)
+  scale: 1.0          # intensité de la LoRA
+
+evaluation:
+  clip_model: openai/clip-vit-large-patch14
+  dino_model: facebook/dinov2-small
+  train_dir: data/processed/train
+  test_dir: data/processed/test
+
+output:
+  samples_dir: results/samples
+  tables_dir: results/tables
+  figures_dir: results/figures
