@@ -18,7 +18,7 @@ Le cahier des charges est dans [docs/Projet5_LoRA.md](docs/Projet5_LoRA.md).
 | 0 | Structure du dépôt et environnement | fait |
 | 1 | Données : collecte, licences, légendes | fait (38 images : 30 train, 8 test) |
 | 2 | Baseline (modèle sans LoRA) | fait |
-| 3 | Première LoRA | à faire |
+| 3 | Première LoRA (rang 8, 500 étapes) | code prêt et testé, à exécuter sur GPU (Colab) |
 | 4 | Grille d'expériences (rangs, étapes) | à faire |
 | 5 | Évaluation | à faire |
 | 6 | Démo | à faire |
@@ -68,8 +68,30 @@ python -m lora_zellige.metrics  --config configs/baseline.yaml
 python -m lora_zellige.viz      --config configs/baseline.yaml
 ```
 
-Sur Colab, tout est enchaîné dans [notebooks/02_baseline.ipynb](notebooks/02_baseline.ipynb).
-Les mêmes commandes, avec `--lora-path` et `--lora-scale`, évaluent chaque LoRA.
+```bash
+# 3. Entraînement d'une LoRA (GPU) : poids dans outputs/<run>/step_<n>/ (hors Git)
+python -m lora_zellige.train --config configs/train_r8_s500.yaml
+
+# 4. Évaluation de la LoRA avec le protocole de la baseline, puis comparaison
+python -m lora_zellige.generate --config configs/baseline.yaml \
+    --lora-path outputs/r8_s500/step_500 --lora-scale 1.0 --run-name r8_s500
+python -m lora_zellige.metrics  --config configs/baseline.yaml --run-name r8_s500
+python -m lora_zellige.compare  --config configs/baseline.yaml --runs baseline r8_s500 --name phase3
+```
+
+Sur Colab, chaque phase est enchaînée dans son notebook :
+[02_baseline](notebooks/02_baseline.ipynb), [03_modele_lora](notebooks/03_modele_lora.ipynb).
+
+### Entraînement LoRA : choix techniques
+
+| Choix | Valeur | Raison |
+|---|---|---|
+| Modules adaptés | attention de l'UNet (`to_q`, `to_k`, `to_v`, `to_out.0`) | standard pour apprendre un style |
+| Alpha | égal au rang | échelle constante : seule la capacité varie entre rangs |
+| LR | 1e-4 constante, 25 étapes d'échauffement | une sauvegarde à N étapes vaut un run de N étapes |
+| Perte | MSE pondérée Min-SNR (γ = 5) | convergence plus stable |
+| Mémoire | latents et textes pré-calculés, fp16 + LoRA fp32, gradient checkpointing | tient sur un T4 (16 Go) |
+| Validation | MSE sur les 8 images de test, bruit et pas de temps fixes | courbe comparable entre runs, détecte le surapprentissage |
 
 ### Protocole d'évaluation (commun à toutes les expériences)
 
@@ -90,6 +112,7 @@ Chaque prompt est généré avec 3 seeds fixes. Métriques : `clip_t` (respect d
 pytest                                                          # tests unitaires
 python -m lora_zellige.generate --config tests/smoke.yaml --limit 3   # chaîne complète sur CPU,
 python -m lora_zellige.metrics  --config tests/smoke.yaml             # modèles miniatures
+python -m lora_zellige.train    --config tests/smoke_train.yaml       # entraînement LoRA sur CPU
 ```
 
 ## Résultats principaux
