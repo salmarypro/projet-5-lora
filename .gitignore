@@ -46,4 +46,10 @@ Thumbs.db
 .idea/
 
 # --- Résultats volumineux (garder les figures et tableaux légers) ---
+# Les images générées restent hors Git ; seules les planches (results/figures)
+# et les tableaux (results/tables) sont versionnés.
+results/samples/**/*.png
 results/samples/**/*.zip
+
+# --- Sorties du test de fumée ---
+.smoke/

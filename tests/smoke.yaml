@@ -1,0 +1,31 @@
+﻿# Test de fumée sur CPU avec des modèles miniatures (poids aléatoires) :
+# vérifie que la chaîne génération -> métriques -> figures s'exécute, sans GPU.
+# Les images produites n'ont aucune valeur visuelle.
+
+run_name: smoke
+
+model:
+  id: hf-internal-testing/tiny-stable-diffusion-torch
+  resolution: 64
+
+generation:
+  steps: 2
+  guidance_scale: 7.5
+  scheduler: dpm_solver_multistep
+  negative_prompt: "blurry"
+  prompts_file: configs/prompts.yaml
+
+lora:
+  path: null
+  scale: 1.0
+
+evaluation:
+  clip_model: hf-internal-testing/tiny-random-CLIPModel
+  dino_model: hf-internal-testing/tiny-random-Dinov2Model
+  train_dir: data/processed/train
+  test_dir: data/processed/test
+
+output:
+  samples_dir: .smoke/samples
+  tables_dir: .smoke/tables
+  figures_dir: .smoke/figures
