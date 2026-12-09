@@ -1,0 +1,45 @@
+# Test de fumée de l'entraînement sur CPU avec un modèle miniature (poids aléatoires).
+# Vérifie : pré-calcul des latents, LoRA, boucle, perte de validation, sauvegarde, rechargement.
+
+run_name: smoke_lora
+
+model:
+  id: hf-internal-testing/tiny-stable-diffusion-torch
+  resolution: 64
+
+data:
+  train_dir: data/processed/train
+  test_dir: data/processed/test
+
+lora:
+  rank: 4
+  alpha: 4
+  dropout: 0.0
+  target_modules: [to_q, to_k, to_v, to_out.0]
+
+train:
+  max_steps: 6
+  batch_size: 2
+  gradient_accumulation_steps: 1
+  learning_rate: 1.0e-3
+  lr_scheduler: constant_with_warmup
+  warmup_steps: 1
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  snr_gamma: 5.0
+  noise_offset: 0.0
+  random_flip: true
+  mixed_precision: fp16
+  gradient_checkpointing: true
+  seed: 42
+
+logging:
+  eval_every: 2
+  val_timesteps: [100, 500, 900]
+  val_seed: 0
+  save_steps: [3]
+
+output:
+  dir: .smoke/outputs
+  tables_dir: .smoke/tables
+  figures_dir: .smoke/figures
