@@ -1,0 +1,27 @@
+# Paramètres de collecte et de préparation des données (phase 1)
+
+collect:
+  api_url: https://commons.wikimedia.org/w/api.php
+  user_agent: "lora-zellige-student-project/0.1 (educational project)"
+  queries:
+    - "zellige"
+    - "zellij tilework Morocco"
+    - "Moroccan zellige tile mosaic"
+    - "zellige fountain"
+    - "zellige wall detail"
+  per_query_limit: 60        # candidats par requête
+  min_width: 900             # pixels, pour pouvoir recadrer en 512
+  min_height: 900
+  download_width: 1024       # largeur de la miniature téléchargée
+  # Licences acceptées (comparées en minuscules, sous-chaîne)
+  allowed_licenses: ["cc0", "public domain", "pd", "cc by 2.0", "cc by 3.0", "cc by 4.0",
+                     "cc by-sa 2.0", "cc by-sa 3.0", "cc by-sa 4.0"]
+  excluded_licenses: ["nc", "nd"]
+  raw_dir: data/raw
+
+prepare:
+  resolution: 512
+  phash_max_distance: 8      # distance de Hamming en dessous de laquelle deux images sont des quasi-doublons
+  test_size: 8               # images réservées à la généralisation
+  seed: 42
+  processed_dir: data/processed
