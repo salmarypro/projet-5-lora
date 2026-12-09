@@ -1,0 +1,44 @@
+{
+  "run_name": "baseline",
+  "model_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "lora_path": null,
+  "lora_scale": 0.0,
+  "device": "Tesla T4",
+  "dtype": "float16",
+  "steps": 25,
+  "n_images": 66,
+  "load_seconds": 78.58,
+  "seconds_per_image_mean": 4.065,
+  "seconds_total": 269.95,
+  "peak_vram_gb": 3.181,
+  "nsfw_flags": 0,
+  "config": {
+    "run_name": "baseline",
+    "model": {
+      "id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "resolution": 512
+    },
+    "generation": {
+      "steps": 25,
+      "guidance_scale": 7.5,
+      "scheduler": "dpm_solver_multistep",
+      "negative_prompt": "blurry, low quality, watermark, text, signature, deformed",
+      "prompts_file": "configs/prompts.yaml"
+    },
+    "lora": {
+      "path": null,
+      "scale": 1.0
+    },
+    "evaluation": {
+      "clip_model": "openai/clip-vit-large-patch14",
+      "dino_model": "facebook/dinov2-small",
+      "train_dir": "data/processed/train",
+      "test_dir": "data/processed/test"
+    },
+    "output": {
+      "samples_dir": "results/samples",
+      "tables_dir": "results/tables",
+      "figures_dir": "results/figures"
+    }
+  }
+}

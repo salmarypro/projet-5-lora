@@ -17,7 +17,7 @@ Le cahier des charges est dans [docs/Projet5_LoRA.md](docs/Projet5_LoRA.md).
 |---|---|---|
 | 0 | Structure du dépôt et environnement | fait |
 | 1 | Données : collecte, licences, légendes | fait (38 images : 30 train, 8 test) |
-| 2 | Baseline (modèle sans LoRA) | code prêt, à exécuter sur GPU (Colab) |
+| 2 | Baseline (modèle sans LoRA) | fait |
 | 3 | Première LoRA | à faire |
 | 4 | Grille d'expériences (rangs, étapes) | à faire |
 | 5 | Évaluation | à faire |
@@ -94,7 +94,21 @@ python -m lora_zellige.metrics  --config tests/smoke.yaml             # modèles
 
 ## Résultats principaux
 
-À compléter après la phase 5.
+### Baseline (Stable Diffusion 1.5 sans LoRA, Tesla T4)
+
+| Catégorie | Respect du texte (`clip_t`) | Style zellige (`style_sim`) |
+|---|---|---|
+| Dans le domaine | 28.4 | 0.52 |
+| Transfert | 28.2 | 0.22 |
+| Hors domaine | 26.2 | 0.01 |
+| Légendes de test | 28.7 | 0.50 (`ref_sim` 0.50) |
+
+Coût : 4,07 s par image, 3,18 Go de VRAM. Le modèle de base produit des carreaux peints
+génériques (azulejo bleu et blanc, grilles carrées) et non des mosaïques taillées à rosaces
+étoilées : c'est l'écart que la LoRA doit combler. Détails et planches :
+[notebooks/02_baseline.ipynb](notebooks/02_baseline.ipynb), `results/figures/baseline_*.jpg`.
+
+Les résultats des LoRA seront ajoutés après les phases 3 à 5.
 
 ## Conventions de travail
 
