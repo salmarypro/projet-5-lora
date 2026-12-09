@@ -16,7 +16,7 @@ Le cahier des charges est dans [docs/Projet5_LoRA.md](docs/Projet5_LoRA.md).
 | Phase | Contenu | État |
 |---|---|---|
 | 0 | Structure du dépôt et environnement | fait |
-| 1 | Données : collecte, licences, légendes | à faire |
+| 1 | Données : collecte, licences, légendes | fait (38 images : 30 train, 8 test) |
 | 2 | Baseline (modèle sans LoRA) | à faire |
 | 3 | Première LoRA | à faire |
 | 4 | Grille d'expériences (rangs, étapes) | à faire |
@@ -54,8 +54,17 @@ pip install -e .
 
 ## Lancement
 
-Les commandes de préparation des données, d'entraînement, d'évaluation et de démo
-seront ajoutées au fil des phases.
+Pas de GPU local : la préparation des données se fait sur CPU, l'entraînement et
+l'évaluation sur Google Colab ou Kaggle (GPU T4).
+
+```bash
+# Données (CPU, local) — voir data/DATASET_CARD.md
+set PYTHONPATH=src
+python -m lora_zellige.data_collect --config configs/data.yaml
+python -m lora_zellige.data_prepare --config configs/data.yaml
+```
+
+Les commandes d'entraînement, d'évaluation et de démo seront ajoutées au fil des phases.
 
 ## Résultats principaux
 
