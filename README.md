@@ -18,8 +18,8 @@ Le cahier des charges est dans [docs/Projet5_LoRA.md](docs/Projet5_LoRA.md).
 | 0 | Structure du dépôt et environnement | fait |
 | 1 | Données : collecte, licences, légendes | fait (38 images : 30 train, 8 test) |
 | 2 | Baseline (modèle sans LoRA) | fait |
-| 3 | Première LoRA (rang 8, 500 étapes) | code prêt et testé, à exécuter sur GPU (Colab) |
-| 4 | Grille d'expériences (rangs, étapes) | à faire |
+| 3 | Première LoRA (rang 8, 500 étapes) | fait |
+| 4 | Grille d'expériences (rangs, étapes) | code prêt et testé, à exécuter sur GPU (Colab) |
 | 5 | Évaluation | à faire |
 | 6 | Démo | à faire |
 | 7 | Rapport, fiche modèle, éthique | à faire |
@@ -77,10 +77,14 @@ python -m lora_zellige.generate --config configs/baseline.yaml \
     --lora-path outputs/r8_s500/step_500 --lora-scale 1.0 --run-name r8_s500
 python -m lora_zellige.metrics  --config configs/baseline.yaml --run-name r8_s500
 python -m lora_zellige.compare  --config configs/baseline.yaml --runs baseline r8_s500 --name phase3
+
+# 5. Grille d'expériences : rangs 4, 8, 16, 32 jusqu'à 2000 étapes (environ 3 h sur T4, reprise possible)
+python -m lora_zellige.grid --config configs/grid_phase4.yaml
 ```
 
 Sur Colab, chaque phase est enchaînée dans son notebook :
-[02_baseline](notebooks/02_baseline.ipynb), [03_modele_lora](notebooks/03_modele_lora.ipynb).
+[02_baseline](notebooks/02_baseline.ipynb), [03_modele_lora](notebooks/03_modele_lora.ipynb),
+[03b_grille](notebooks/03b_grille.ipynb).
 
 ### Entraînement LoRA : choix techniques
 
@@ -106,6 +110,9 @@ Chaque prompt est généré avec 3 seeds fixes. Métriques : `clip_t` (respect d
 `style_sim` et `ref_sim` (style, généralisation), `max_train_sim` (mémorisation),
 `seed_sim` (diversité), temps par image et VRAM maximale (coût).
 
+Les écarts à la baseline sont calculés à prompt et seed identiques, avec un intervalle à 95 %
+(bootstrap sur les prompts) : `results/tables/comparison_<nom>_paired.csv`.
+
 ### Tests
 
 ```bash
@@ -113,6 +120,7 @@ pytest                                                          # tests unitaire
 python -m lora_zellige.generate --config tests/smoke.yaml --limit 3   # chaîne complète sur CPU,
 python -m lora_zellige.metrics  --config tests/smoke.yaml             # modèles miniatures
 python -m lora_zellige.train    --config tests/smoke_train.yaml       # entraînement LoRA sur CPU
+# grille complète sur CPU : commandes dans tests/smoke_grid.yaml
 ```
 
 ## Résultats principaux
@@ -131,7 +139,24 @@ génériques (azulejo bleu et blanc, grilles carrées) et non des mosaïques tai
 étoilées : c'est l'écart que la LoRA doit combler. Détails et planches :
 [notebooks/02_baseline.ipynb](notebooks/02_baseline.ipynb), `results/figures/baseline_*.jpg`.
 
-Les résultats des LoRA seront ajoutés après les phases 3 à 5.
+### Première LoRA (rang 8, 500 étapes, Tesla T4)
+
+| Mesure | Baseline | LoRA | Écart (intervalle à 95 %) |
+|---|---|---|---|
+| Style, dans le domaine (`style_sim`) | 0.52 | 0.58 | +0.06 [−0.02 ; +0.14] |
+| Style, légendes de test (`style_sim`) | 0.50 | 0.57 | +0.07 [−0.01 ; +0.15] |
+| Ressemblance aux images de test (`ref_sim`) | 0.50 | 0.52 | +0.02 [−0.05 ; +0.07] |
+| Style, transfert (`style_sim`) | 0.22 | 0.22 | 0.00 [−0.05 ; +0.04] |
+| Respect du texte, dans le domaine (`clip_t`) | 28.4 | 27.2 | −1.2 [−3.6 ; +1.6] |
+| Style hors domaine, sans jeton (`style_sim`) | 0.01 | 0.01 | 0.00 [0.00 ; +0.01] |
+
+Coût : 5 min 20 d'entraînement, 2,18 Go de VRAM, adaptateur de 6,1 Mo. Le style progresse
+visiblement (pièces taillées, niches carrelées) mais modestement : ces écarts ne dépassent pas
+nettement le bruit. Pas de fuite hors domaine ni de copie des images d'entraînement. La phase 4
+teste donc des entraînements plus longs. Détails :
+[notebooks/03_modele_lora.ipynb](notebooks/03_modele_lora.ipynb), `results/figures/comparison_phase3_*.jpg`.
+
+Les résultats de la grille seront ajoutés après la phase 4.
 
 ## Conventions de travail
 

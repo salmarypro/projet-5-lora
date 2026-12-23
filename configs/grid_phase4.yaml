@@ -1,0 +1,16 @@
+# Phase 4 : effet du rang et du nombre d'étapes.
+# Relance : python -m lora_zellige.grid --config configs/grid_phase4.yaml
+#
+# Chaque rang est entraîné une seule fois jusqu'à 2000 étapes ; les durées plus courtes sont ses
+# points de sauvegarde (LR constante). La phase 3 n'ayant pas montré d'effet net à 500 étapes,
+# les rangs sont comparés à 500 ET à 2000 étapes.
+# Le rang 8 passe en premier : il donne à lui seul l'effet du nombre d'étapes.
+
+name: phase4
+eval_config: configs/baseline.yaml     # même protocole que la baseline et la phase 3
+
+trainings:
+  - {config: configs/train_r8_s2000.yaml, eval_steps: [250, 500, 1000, 2000]}
+  - {config: configs/train_r4_s2000.yaml, eval_steps: [500, 2000]}
+  - {config: configs/train_r16_s2000.yaml, eval_steps: [500, 2000]}
+  - {config: configs/train_r32_s2000.yaml, eval_steps: [500, 2000]}

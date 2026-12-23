@@ -1,0 +1,11 @@
+# Test de fumée de la grille sur CPU (modèles miniatures). La baseline doit exister :
+#   python -m lora_zellige.generate --config tests/smoke.yaml --run-name baseline
+#   python -m lora_zellige.metrics  --config tests/smoke.yaml --run-name baseline
+#   python -m lora_zellige.grid     --config tests/smoke_grid.yaml
+
+name: smokegrid
+eval_config: tests/smoke.yaml
+
+trainings:
+  - {config: tests/smoke_train.yaml, eval_steps: [3, 6]}
+  - {config: tests/smoke_train_r2.yaml, eval_steps: [3, 6]}

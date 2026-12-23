@@ -1,0 +1,46 @@
+# Phase 4 (grille) : rang 4, 2000 étapes. Seuls le rang et l'alpha changent d'un fichier train_r*_s2000 à l'autre.
+# Relance : python -m lora_zellige.train --config configs/train_r4_s2000.yaml
+
+run_name: r4_s2000
+
+model:
+  id: stable-diffusion-v1-5/stable-diffusion-v1-5
+  resolution: 512
+
+data:
+  train_dir: data/processed/train      # 30 images + metadata.jsonl
+  test_dir: data/processed/test        # 8 images, jamais vues : perte de validation
+
+lora:
+  rank: 4
+  alpha: 4                 # alpha = rang : facteur d'échelle constant entre les rangs comparés
+  dropout: 0.0
+  target_modules: [to_q, to_k, to_v, to_out.0]   # projections d'attention de l'UNet
+  # Seul l'UNet est adapté ; l'encodeur de texte et le VAE restent gelés.
+
+train:
+  max_steps: 2000
+  batch_size: 2
+  gradient_accumulation_steps: 1
+  learning_rate: 1.0e-4
+  lr_scheduler: constant_with_warmup   # LR constante : un point de sauvegarde à N étapes
+  warmup_steps: 25                     # équivaut à un entraînement de N étapes (utile en phase 4)
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  snr_gamma: 5.0           # pondération Min-SNR (convergence plus stable) ; null pour la désactiver
+  noise_offset: 0.0
+  random_flip: true        # miroir horizontal : le zellige est symétrique, double le jeu
+  mixed_precision: fp16    # ignoré sur CPU
+  gradient_checkpointing: true
+  seed: 42
+
+logging:
+  eval_every: 50           # perte de validation sur les 8 images de test toutes les N étapes
+  val_timesteps: [100, 300, 500, 700, 900]   # pas de bruit fixes : perte comparable entre runs
+  val_seed: 0
+  save_steps: [250, 500, 1000, 2000]
+
+output:
+  dir: outputs             # poids LoRA (hors Git)
+  tables_dir: results/tables
+  figures_dir: results/figures
