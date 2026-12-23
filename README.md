@@ -20,9 +20,9 @@ Le cahier des charges est dans [docs/Projet5_LoRA.md](docs/Projet5_LoRA.md).
 | 2 | Baseline (modèle sans LoRA) | fait |
 | 3 | Première LoRA (rang 8, 500 étapes) | fait |
 | 4 | Grille d'expériences (rangs, étapes) | code prêt et testé, à exécuter sur GPU (Colab) |
-| 5 | Évaluation | à faire |
-| 6 | Démo | à faire |
-| 7 | Rapport, fiche modèle, éthique | à faire |
+| 5 | Évaluation : choix de la LoRA, compromis coût/qualité, intensité | code prêt et testé, attend la grille |
+| 6 | Démo Gradio avant / après | code prêt et testé, attend la LoRA retenue |
+| 7 | Rapport, fiche modèle, éthique | rédigés, résultats finaux à intégrer |
 
 ## Organisation du dépôt
 
@@ -80,11 +80,26 @@ python -m lora_zellige.compare  --config configs/baseline.yaml --runs baseline r
 
 # 5. Grille d'expériences : rangs 4, 8, 16, 32 jusqu'à 2000 étapes (environ 3 h sur T4, reprise possible)
 python -m lora_zellige.grid --config configs/grid_phase4.yaml
+
+# 6. Évaluation finale : choix de la LoRA (CPU), puis balayage d'intensité (GPU)
+python -m lora_zellige.analysis --summary results/tables/phase4_summary.csv --name phase5
+python -m lora_zellige.intensity --selection results/tables/phase5_selection.json
+
+# 7. Démo : prompt, intensité de la LoRA, comparaison avant / après (voir demo/README.md)
+python demo/app.py --lora <dossier contenant pytorch_lora_weights.safetensors>
 ```
 
 Sur Colab, chaque phase est enchaînée dans son notebook :
 [02_baseline](notebooks/02_baseline.ipynb), [03_modele_lora](notebooks/03_modele_lora.ipynb),
-[03b_grille](notebooks/03b_grille.ipynb).
+[03b_grille](notebooks/03b_grille.ipynb), [04_evaluation](notebooks/04_evaluation.ipynb),
+[05_demo](notebooks/05_demo.ipynb).
+
+### Choix de la LoRA retenue
+
+Règle fixée avant les résultats (`src/lora_zellige/analysis.py`) : gain de style moyen maximal,
+sous trois garde-fous par rapport à la baseline (baisse de `clip_t` dans le domaine ≤ 1,5 point,
+fuite de style hors domaine ≤ 0,05, hausse de `max_train_sim` ≤ 0,15) ; à 0,01 près, la LoRA la
+moins coûteuse à entraîner.
 
 ### Entraînement LoRA : choix techniques
 
@@ -156,7 +171,18 @@ nettement le bruit. Pas de fuite hors domaine ni de copie des images d'entraîne
 teste donc des entraînements plus longs. Détails :
 [notebooks/03_modele_lora.ipynb](notebooks/03_modele_lora.ipynb), `results/figures/comparison_phase3_*.jpg`.
 
-Les résultats de la grille seront ajoutés après la phase 4.
+Les résultats de la grille (phase 4) et de l'évaluation finale (phase 5) seront ajoutés ici.
+
+## Livrables
+
+| Livrable | Emplacement |
+|---|---|
+| Rapport final | [report/rapport.md](report/rapport.md) |
+| Fiche du modèle | [docs/fiche_modele.md](docs/fiche_modele.md) |
+| Réflexion éthique | [docs/reflexion_ethique.md](docs/reflexion_ethique.md) |
+| Licences des images | [docs/licences.csv](docs/licences.csv) |
+| Fiche des données | [data/DATASET_CARD.md](data/DATASET_CARD.md) |
+| Démo et vidéo | [demo/](demo/) |
 
 ## Conventions de travail
 

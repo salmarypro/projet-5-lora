@@ -1,0 +1,240 @@
+# Adapter un modèle texte-image au zellige marocain avec LoRA
+
+**Projet 5 : rapport final**
+Auteure : salma · Dépôt : https://github.com/salmarypro/projet-5-lora
+
+---
+
+## Résumé
+
+Ce projet spécialise Stable Diffusion 1.5 sur un style précis, le zellige marocain, sans
+réentraîner le modèle : une adaptation LoRA de quelques millions de paramètres est apprise sur
+30 photographies libres de droits. Un protocole d'évaluation unique (22 prompts × 3 graines,
+cinq métriques automatiques) compare le modèle de base et chaque adaptation selon les trois
+critères du cahier des charges : respect du texte, coût, surapprentissage. Une grille fait varier
+le rang (4 à 32) et le nombre d'étapes (250 à 2000). *[Conclusion chiffrée à compléter après les
+phases 4 et 5.]* Une application de démonstration permet d'écrire un prompt, de régler
+l'intensité de la LoRA et de comparer avant / après.
+
+---
+
+## 1. Introduction
+
+Les modèles texte-image généralistes connaissent mal les styles rares. Interrogé sur le zellige,
+Stable Diffusion 1.5 produit des carreaux peints génériques plutôt que des mosaïques de pièces
+taillées. Réentraîner le modèle (environ 860 millions de paramètres pour l'UNet) est hors de
+portée d'un projet sans GPU. LoRA (*Low-Rank Adaptation*) ajoute à certaines couches une petite
+correction de rang faible, seule à être entraînée : le modèle d'origine reste intact, et
+l'adaptation pèse quelques mégaoctets.
+
+**Questions étudiées.**
+1. Une LoRA apprise sur 30 images transmet-elle le style zellige ?
+2. Quel est l'effet du rang (taille de l'adaptation) et du nombre d'étapes ?
+3. À quel prix : respect du texte, temps, mémoire, surapprentissage ?
+
+---
+
+## 2. Données
+
+| Élément | Valeur |
+|---|---|
+| Source | Wikimedia Commons, collecte par l'API publique |
+| Candidats | 90 images (licence libre, au moins 900 px) |
+| Retenues | 38 après tri visuel : 30 pour l'entraînement, 8 pour le test |
+| Licences | CC BY-SA (26), CC BY (11), CC0 (1) ; NC et ND exclues |
+| Préparation | recadrage centré 512 × 512, déduplication par hash perceptuel, découpage avec graine fixe |
+| Légendes | une phrase descriptive par image, préfixée du jeton `zlg_style, zellige mosaic,` |
+
+**Tri.** Ont été écartés les portraits et personnes identifiables, les poteries et objets, les
+schémas, les vitrines de musée et les vues de bâtiments entiers (le Maroc n'a pas de liberté de
+panorama). La sélection (`data/selection.txt`) et les licences (`docs/licences.csv`) sont
+versionnées : `data_collect --from-selection` retélécharge exactement les mêmes images.
+
+**Limites.** Peu d'images, plusieurs d'un même auteur ou d'un même site, quelques bandeaux de
+calligraphie et de plâtre sculpté autour des tuiles. Fiche complète :
+[data/DATASET_CARD.md](../data/DATASET_CARD.md).
+
+---
+
+## 3. Méthode
+
+### 3.1 Adaptation LoRA
+
+Des adaptateurs LoRA sont ajoutés aux projections d'attention de l'UNet (`to_q`, `to_k`, `to_v`,
+`to_out.0`). L'encodeur de texte et le VAE restent gelés. Pour une matrice de poids W, la LoRA
+apprend W + (α/r)·B·A, avec A et B de rang r. L'alpha est fixé égal au rang : le facteur d'échelle
+reste 1 et seule la capacité de l'adaptation varie d'un rang à l'autre.
+
+### 3.2 Entraînement
+
+| Paramètre | Valeur | Raison |
+|---|---|---|
+| Optimiseur | AdamW, LR 1e-4 constante, 25 étapes d'échauffement | une sauvegarde à N étapes équivaut à un run de N étapes |
+| Batch | 2 (60 images avec les miroirs) | tient sur un T4 |
+| Perte | MSE pondérée Min-SNR (γ = 5) | convergence plus stable |
+| Mémoire | latents et embeddings pré-calculés, UNet fp16 + LoRA fp32, gradient checkpointing | 2,2 Go de VRAM mesurés |
+| Validation | MSE sur les 8 images de test, bruit et pas de temps fixes | courbe comparable entre runs |
+
+Toute expérience se relance depuis son fichier de `configs/`.
+
+### 3.3 Protocole d'évaluation
+
+Le même protocole sert à la baseline et à chaque LoRA : 25 pas DPM-Solver++, guidance 7,5,
+512 × 512, 3 graines fixes.
+
+| Catégorie | Prompts | Rôle |
+|---|---|---|
+| Dans le domaine | 5 | scènes de zellige absentes de l'entraînement |
+| Transfert | 5 | style appliqué à des objets nouveaux (théière, piscine, vélo…) |
+| Hors domaine | 4 | sans jeton : vérifie que le modèle n'est pas dégradé |
+| Légendes de test | 8 | comparées aux vraies images de test |
+
+| Métrique | Mesure | Critère du cahier des charges |
+|---|---|---|
+| `clip_t` | score CLIP texte-image, prompt sans le jeton | respect du texte |
+| `style_sim` | similarité DINOv2 au centroïde des images d'entraînement | style |
+| `ref_sim` | similarité DINOv2 à l'image de test décrite | généralisation |
+| `max_train_sim` | similarité DINOv2 maximale à une image d'entraînement | surapprentissage (copie) |
+| `seed_sim` | similarité DINOv2 entre graines d'un même prompt | surapprentissage (diversité) |
+| temps, VRAM, taille | mesurés à l'entraînement et à la génération | coût |
+
+Les écarts à la baseline sont calculés à prompt et graine identiques, avec un intervalle de
+confiance à 95 % par bootstrap sur les prompts. Avec 4 à 8 prompts par catégorie, ces intervalles
+restent larges : un écart n'est jugé net que s'il les dépasse.
+
+**Choix de la LoRA retenue.** Une règle est fixée avant d'avoir les résultats : maximiser le gain
+de style moyen, à condition de respecter trois garde-fous (baisse de `clip_t` limitée à 1,5 point,
+fuite de style hors domaine inférieure à 0,05, hausse de `max_train_sim` inférieure à 0,15) ; à
+gain quasi égal, la LoRA la moins coûteuse l'emporte.
+
+---
+
+## 4. Résultats
+
+### 4.1 Baseline
+
+| Catégorie | `clip_t` | `style_sim` |
+|---|---|---|
+| Dans le domaine | 28,4 | 0,52 |
+| Transfert | 28,2 | 0,22 |
+| Hors domaine | 26,2 | 0,01 |
+| Légendes de test | 28,7 | 0,50 (`ref_sim` 0,50) |
+
+Coût de génération : 4,1 s par image et 3,2 Go de VRAM sur un T4 (4,5 s par image avec la LoRA
+de la phase 3). Le modèle de base produit
+des carreaux peints (type azulejo, grilles carrées, bleu et blanc dominant), peu de rosaces
+étoilées, et des fontaines d'aspect européen. Les prompts hors domaine sont de bonne qualité.
+
+### 4.2 Première LoRA : rang 8, 500 étapes
+
+| Mesure | Baseline | LoRA | Écart [IC 95 %] |
+|---|---|---|---|
+| `style_sim`, dans le domaine | 0,52 | 0,58 | +0,06 [−0,02 ; +0,14] |
+| `style_sim`, légendes de test | 0,50 | 0,57 | +0,07 [−0,01 ; +0,15] |
+| `ref_sim`, légendes de test | 0,50 | 0,52 | +0,02 [−0,05 ; +0,07] |
+| `clip_t`, dans le domaine | 28,4 | 27,2 | −1,2 [−3,6 ; +1,6] |
+| `style_sim`, hors domaine | 0,01 | 0,01 | 0,00 [0,00 ; +0,01] |
+| `seed_sim`, dans le domaine | 0,48 | 0,62 | +0,14 |
+
+Coût : 1,59 million de paramètres entraînés (0,19 % de l'UNet), 5 min 20 d'entraînement
+(0,64 s par étape), 2,2 Go de VRAM, adaptateur de 6,1 Mo.
+
+Le style progresse visiblement (pièces taillées, niches carrelées), sans fuite hors domaine ni
+copie des images d'entraînement, mais aucun écart ne dépasse nettement l'incertitude. La perte
+de validation bouge à peine (0,1206 → 0,1205, minimum à l'étape 175). La baisse de diversité
+entre graines est le premier signe à surveiller. D'où la grille de la phase 4, avec des
+entraînements jusqu'à 2000 étapes.
+
+### 4.3 Grille : rang et nombre d'étapes
+
+*[À compléter avec `results/tables/phase4_summary.csv` et les figures
+`phase4_courbes.png`, `phase4_validation.png`.]*
+
+| Rang | Entraînement | Évalué à |
+|---|---|---|
+| 8 | 2000 étapes | 250, 500, 1000, 2000 |
+| 4, 16, 32 | 2000 étapes | 500, 2000 |
+
+### 4.4 Choix de la LoRA, compromis et intensité
+
+*[À compléter avec `phase5_selection.json`, `phase5_pareto.png`, `phase5_overfitting.csv`,
+`intensity.csv` et `intensity_planche.jpg`.]*
+
+---
+
+## 5. Démonstration
+
+Application Gradio (`demo/app.py`, lancée sur Colab par `notebooks/05_demo.ipynb`) :
+1. écrire un prompt (le jeton de style est ajouté automatiquement, désactivable) ;
+2. régler l'intensité de la LoRA de 0 à 1,5 ;
+3. comparer le modèle de base et le modèle adapté avec la même graine ;
+4. balayer l'intensité sur une même image.
+
+Vidéo : `demo/demo_zellige.mp4`.
+
+---
+
+## 6. Discussion
+
+**Ce qui fonctionne.** Le pipeline est entièrement reproductible : données retéléchargées à
+l'identique, un fichier de configuration par expérience, graines fixes, tests automatiques et
+tests de fumée sur CPU. Les choix de conception réduisent le calcul : un seul entraînement par
+rang, latents pré-calculés, adaptateurs de quelques mégaoctets.
+
+**Limites.**
+- 30 images : la diversité du style appris est bornée par celle du jeu de données.
+- Les métriques automatiques sont des indicateurs : DINOv2 mesure une proximité visuelle
+  générale, pas la justesse géométrique d'une rosace. Aucun jugement humain systématique n'a
+  été réalisé.
+- Peu de prompts par catégorie, donc des intervalles de confiance larges.
+- Une seule graine d'entraînement par configuration : la variabilité entre entraînements n'est
+  pas mesurée.
+
+**Pistes.** Faire évaluer les images par des artisans ou des spécialistes ; agrandir et diversifier
+le jeu de données ; adapter aussi l'encodeur de texte ; comparer des variantes (DoRA, rsLoRA) ;
+tester SDXL.
+
+---
+
+## 7. Éthique
+
+Droits sur les images, patrimoine culturel et artisans, attribution culturelle, calligraphie
+religieuse, transparence et coût environnemental sont traités dans
+[docs/reflexion_ethique.md](../docs/reflexion_ethique.md). Usages prévus, limites et licence de
+l'adaptateur : [docs/fiche_modele.md](../docs/fiche_modele.md).
+
+---
+
+## 8. Conclusion
+
+*[À compléter après les phases 4 et 5 : réponse chiffrée aux trois questions de l'introduction
+et LoRA recommandée.]*
+
+---
+
+## Annexe : reproduire les expériences
+
+```bash
+pip install -r requirements.txt && pip install -e .
+python -m lora_zellige.data_collect --from-selection data/selection.txt
+python -m lora_zellige.data_prepare
+python -m lora_zellige.generate --config configs/baseline.yaml          # baseline
+python -m lora_zellige.train    --config configs/train_r8_s500.yaml     # première LoRA
+python -m lora_zellige.grid     --config configs/grid_phase4.yaml       # grille (environ 3 h, T4)
+python -m lora_zellige.analysis --summary results/tables/phase4_summary.csv --name phase5
+python -m lora_zellige.intensity                                        # balayage d'intensité
+python demo/app.py --lora <dossier des poids retenus>                   # démo
+```
+
+Notebooks Colab, dans l'ordre : `01_donnees`, `02_baseline`, `03_modele_lora`, `03b_grille`,
+`04_evaluation`, `05_demo`.
+
+## Références
+
+- Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models*, ICLR 2022.
+- Rombach et al., *High-Resolution Image Synthesis with Latent Diffusion Models*, CVPR 2022.
+- Hang et al., *Efficient Diffusion Training via Min-SNR Weighting Strategy*, ICCV 2023.
+- Radford et al., *Learning Transferable Visual Models From Natural Language Supervision* (CLIP), ICML 2021.
+- Oquab et al., *DINOv2: Learning Robust Visual Features without Supervision*, TMLR 2024.
+- Bibliothèques : diffusers, PEFT, transformers, accelerate (Hugging Face) ; Gradio.
+- Images : Wikimedia Commons, auteurs crédités dans `docs/licences.csv`.
