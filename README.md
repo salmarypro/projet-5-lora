@@ -19,8 +19,8 @@ Le cahier des charges est dans [docs/Projet5_LoRA.md](docs/Projet5_LoRA.md).
 | 1 | Données : collecte, licences, légendes | fait (38 images : 30 train, 8 test) |
 | 2 | Baseline (modèle sans LoRA) | fait |
 | 3 | Première LoRA (rang 8, 500 étapes) | fait |
-| 4 | Grille d'expériences (rangs, étapes) | code prêt et testé, à exécuter sur GPU (Colab) |
-| 5 | Évaluation : choix de la LoRA, compromis coût/qualité, intensité | code prêt et testé, attend la grille |
+| 4 | Grille d'expériences (rangs, étapes) | fait |
+| 5 | Évaluation : choix de la LoRA, compromis coût/qualité, intensité | choix fait (rang 32, 2000 étapes) ; balayage d'intensité à exécuter (Colab) |
 | 6 | Démo Gradio avant / après | code prêt et testé, attend la LoRA retenue |
 | 7 | Rapport, fiche modèle, éthique | rédigés, résultats finaux à intégrer |
 
@@ -171,7 +171,37 @@ nettement le bruit. Pas de fuite hors domaine ni de copie des images d'entraîne
 teste donc des entraînements plus longs. Détails :
 [notebooks/03_modele_lora.ipynb](notebooks/03_modele_lora.ipynb), `results/figures/comparison_phase3_*.jpg`.
 
-Les résultats de la grille (phase 4) et de l'évaluation finale (phase 5) seront ajoutés ici.
+### Grille : rang × nombre d'étapes (phase 4, Tesla T4)
+
+| LoRA | Gain de style* | `clip_t` domaine | `clip_t` hors domaine | `seed_sim` | Validation | Entraînement | Taille |
+|---|---|---|---|---|---|---|---|
+| baseline | – | 28,4 | 26,2 | 0,48 | – | – | – |
+| r8 / 250 | +0,042 | 28,2 | 26,9 | 0,55 | −0,05 % | 2,5 min | 6,1 Mo |
+| r8 / 1000 | +0,069 | 27,8 | 26,9 | 0,66 | +0,52 % | 10 min | 6,1 Mo |
+| r8 / 2000 | +0,068 | 27,2 | 26,2 | 0,70 | +1,14 % | 20 min | 6,1 Mo |
+| r16 / 2000 | +0,081 | 27,5 | 26,6 | 0,80 | +1,36 % | 20 min | 12,2 Mo |
+| r32 / 2000 | +0,106 | 27,8 | 24,6 | 0,79 | +1,85 % | 20 min | 24,4 Mo |
+
+\* moyenne des écarts à la baseline de `style_sim` (domaine, légendes de test) et de `ref_sim`.
+Tableau complet : `results/tables/phase4_summary.csv` ; figures : `results/figures/phase4_*.png`.
+
+- **Étapes** : le style progresse jusqu'à 1000-2000 étapes, mais la validation est minimale vers
+  150-550 étapes puis remonte, et la diversité entre graines chute : surapprentissage.
+- **Rang** : sans effet net à 500 étapes ; à 2000 étapes, les rangs 16 et 32 donnent le plus de
+  style mais aussi le plus de proximité aux images d'entraînement. Le rang 32 dégrade le respect
+  du texte hors domaine (−1,6 point, au-delà du bruit).
+- **Coût** : 0,61 s par étape et 2,2 Go de VRAM quel que soit le rang ; seule la taille de
+  l'adaptateur augmente. Le coût vient du nombre d'étapes.
+- **Fuite de style** : aucune (`style_sim` hors domaine ≤ 0,02).
+
+### LoRA retenue (phase 5)
+
+La règle fixée avant les résultats désigne **rang 32, 2000 étapes** (gain de style +0,106, garde-fous
+respectés ; voir `results/figures/phase5_pareto.png`). Ses signes de surapprentissage (validation
++1,85 %, diversité en baisse, respect du texte hors domaine −1,6) ne sont pas couverts par les
+garde-fous : c'est une limite de la règle, discutée dans le rapport. Le balayage d'intensité vérifie
+si une intensité réduite les corrige. Alternative économique sur le front de Pareto : **rang 8,
+1000 étapes** (10 min d'entraînement, 6 Mo, aucune dégradation hors domaine).
 
 ## Livrables
 

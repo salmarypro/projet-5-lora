@@ -147,18 +147,80 @@ entraînements jusqu'à 2000 étapes.
 
 ### 4.3 Grille : rang et nombre d'étapes
 
-*[À compléter avec `results/tables/phase4_summary.csv` et les figures
-`phase4_courbes.png`, `phase4_validation.png`.]*
+Chaque rang est entraîné une fois jusqu'à 2000 étapes ; grâce au taux d'apprentissage constant,
+ses sauvegardes intermédiaires valent des runs plus courts. Le rang 8 est évalué à 250, 500, 1000
+et 2000 étapes, les rangs 4, 16 et 32 à 500 et 2000 étapes, soit 10 LoRA.
 
-| Rang | Entraînement | Évalué à |
-|---|---|---|
-| 8 | 2000 étapes | 250, 500, 1000, 2000 |
-| 4, 16, 32 | 2000 étapes | 500, 2000 |
+| LoRA | Gain de style* | `clip_t` domaine | `clip_t` hors domaine | `max_train_sim` | `seed_sim` | Validation | Taille |
+|---|---|---|---|---|---|---|---|
+| baseline | – | 28,4 | 26,2 | 0,60 | 0,48 | – | – |
+| r8 / 250 | +0,042 | 28,2 | 26,9 | 0,62 | 0,55 | −0,05 % | 6,1 Mo |
+| r8 / 500 | +0,051 | 27,2 | 27,0 | 0,67 | 0,62 | +0,18 % | 6,1 Mo |
+| r8 / 1000 | +0,069 | 27,8 | 26,9 | 0,68 | 0,66 | +0,52 % | 6,1 Mo |
+| r8 / 2000 | +0,068 | 27,2 | 26,2 | 0,66 | 0,70 | +1,14 % | 6,1 Mo |
+| r4 / 500 | +0,048 | 26,8 | 26,1 | 0,66 | 0,60 | +0,12 % | 3,1 Mo |
+| r4 / 2000 | +0,058 | 27,1 | 25,1 | 0,66 | 0,72 | +1,14 % | 3,1 Mo |
+| r16 / 500 | +0,060 | 26,4 | 26,7 | 0,67 | 0,61 | +0,16 % | 12,2 Mo |
+| r16 / 2000 | +0,081 | 27,5 | 26,6 | 0,71 | 0,80 | +1,36 % | 12,2 Mo |
+| r32 / 500 | +0,031 | 26,7 | 26,9 | 0,63 | 0,65 | +0,22 % | 24,4 Mo |
+| r32 / 2000 | +0,106 | 27,8 | 24,6 | 0,71 | 0,79 | +1,85 % | 24,4 Mo |
+
+\* moyenne des écarts à la baseline de `style_sim` (dans le domaine et sur les légendes de test) et
+de `ref_sim`. « Validation » : variation de la perte de validation depuis le début de l'entraînement.
+
+![Effet du rang et du nombre d'étapes](../results/figures/phase4_courbes.png)
+
+![Pertes de validation](../results/figures/phase4_validation.png)
+
+**Nombre d'étapes.** Les métriques de style progressent jusqu'à 1000-2000 étapes. Mais la perte de
+validation est minimale très tôt (étape 150 pour les rangs 4, 16 et 32, étape 550 pour le rang 8),
+puis remonte régulièrement. La diversité entre graines baisse en parallèle (`seed_sim` de 0,48 à
+0,70-0,80) : le modèle se rapproche des images d'entraînement et produit des compositions
+répétitives. C'est le surapprentissage attendu avec 30 images.
+
+**Rang.** À 500 étapes, le rang n'a pas d'effet net sur le style. À 2000 étapes, les rangs 16 et 32
+apportent le plus de style, avec des écarts à la baseline qui dépassent l'incertitude dans le
+domaine, sur les légendes de test et en transfert. Ce sont aussi ceux qui se rapprochent le plus des
+images d'entraînement (`max_train_sim` +0,11) et dont la validation remonte le plus. Le rang 32 est
+le seul à dégrader nettement le respect du texte hors domaine : −1,6 point, IC 95 % [−3,5 ; −0,5].
+Sur les planches, le phare du prompt « a lighthouse on a cliff at sunset » y devient presque
+invisible.
+
+**Coût.** Le temps par étape (0,61 s) et la VRAM d'entraînement (2,17 à 2,24 Go) sont quasi
+identiques pour tous les rangs ; seuls le nombre de paramètres (0,8 à 6,4 millions, soit 0,09 % à
+0,74 % de l'UNet) et la taille de l'adaptateur (3,1 à 24,4 Mo) doublent à chaque rang. Le coût
+d'entraînement dépend donc du nombre d'étapes : 2,5 minutes pour 250 étapes, 20 minutes pour 2000.
+
+**Fuite de style.** Aucune : sans le jeton, `style_sim` hors domaine reste inférieur ou égal à 0,02
+pour toutes les LoRA.
+
+**Observation visuelle.** L'effet est plus marqué que ne le suggèrent les métriques. Dès 1000 étapes,
+les fontaines deviennent des niches à arc entièrement carrelées, les murs de riad apparaissent et
+les rosaces sont faites de pièces taillées. À 2000 étapes en rang 8, le style prend le pas sur le
+sujet : le vélo du prompt de transfert devient un objet entièrement couvert de mosaïque.
 
 ### 4.4 Choix de la LoRA, compromis et intensité
 
-*[À compléter avec `phase5_selection.json`, `phase5_pareto.png`, `phase5_overfitting.csv`,
-`intensity.csv` et `intensity_planche.jpg`.]*
+![Coût, gain de style et respect du texte](../results/figures/phase5_pareto.png)
+
+**LoRA retenue : rang 32, 2000 étapes.** C'est le plus fort gain de style (+0,106) parmi les sept LoRA
+qui respectent les trois garde-fous ; trois LoRA à 500 étapes (rangs 4, 16 et 32) sont exclues car
+elles perdent plus de 1,5 point de `clip_t` dans le domaine. Détail :
+`results/tables/phase5_selection.json`.
+
+**Limite de la règle.** La LoRA retenue présente aussi les signes de surapprentissage les plus forts :
+perte de validation en hausse de 1,85 %, diversité en baisse (`seed_sim` +0,31) et respect du texte
+hors domaine en recul de 1,6 point. Les garde-fous ne mesuraient ni la diversité, ni `clip_t` hors
+domaine. Nous conservons le choix issu de la règle, fixée avant les résultats, plutôt que de la
+modifier après coup, et signalons cette lacune.
+
+**Alternative économique.** Sur le front de Pareto, **rang 8, 1000 étapes** offre 65 % du gain de style
+pour moitié moins d'entraînement (10 minutes), un adaptateur 4 fois plus léger (6,1 Mo), aucune
+dégradation hors domaine (`clip_t` +0,7) et une perte de diversité plus modérée.
+
+**Intensité.** *[À compléter avec `intensity.csv`, `intensity_courbes.png` et
+`intensity_planche.jpg` : effet d'une intensité de 0,25 à 1,5 sur le style, le respect du texte
+(dans le domaine et hors domaine) et la fuite.]*
 
 ---
 
@@ -182,6 +244,10 @@ tests de fumée sur CPU. Les choix de conception réduisent le calcul : un seul 
 rang, latents pré-calculés, adaptateurs de quelques mégaoctets.
 
 **Limites.**
+- La règle de choix ne protégeait ni la diversité ni le respect du texte hors domaine : la LoRA
+  retenue est celle qui surapprend le plus. Une règle future devrait inclure ces deux garde-fous.
+- La perte de validation (débruitage) remonte bien avant que les métriques de style ne plafonnent :
+  elle signale le surapprentissage, mais ne suffit pas à choisir le meilleur point d'arrêt.
 - 30 images : la diversité du style appris est bornée par celle du jeu de données.
 - Les métriques automatiques sont des indicateurs : DINOv2 mesure une proximité visuelle
   générale, pas la justesse géométrique d'une rosace. Aucun jugement humain systématique n'a

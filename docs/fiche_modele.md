@@ -9,7 +9,7 @@
 | Domaine | Zellige marocain : mosaïques de pièces d'émail taillées, rosaces étoilées |
 | Jeton de style | `zlg_style, zellige mosaic,` en tête du prompt |
 | Parties adaptées | Projections d'attention de l'UNet (`to_q`, `to_k`, `to_v`, `to_out.0`) ; encodeur de texte et VAE gelés |
-| Version retenue | *[à compléter après la phase 5 : rang, nombre d'étapes, intensité recommandée]* |
+| Version retenue | rang 32, 2000 étapes (6,4 millions de paramètres, 24,4 Mo) ; alternative légère : rang 8, 1000 étapes (1,6 million, 6,1 Mo) ; intensité recommandée *[après le balayage d'intensité]* |
 | Format | `pytorch_lora_weights.safetensors` (format diffusers), hors du dépôt Git |
 | Auteure | salma (compte GitHub `salmarypro`) |
 
@@ -64,7 +64,11 @@ transfert vers des objets nouveaux, hors domaine sans jeton, légendes des 8 ima
 | Copie | similarité DINOv2 maximale à une image d'entraînement (`max_train_sim`) |
 | Diversité | similarité DINOv2 entre graines d'un même prompt (`seed_sim`) |
 
-Résultats de la version retenue : *[à compléter après la phase 5]*.
+Résultats de la version retenue (rang 32, 2000 étapes), écarts à la baseline :
+gain de style moyen +0,106 ; `style_sim` +0,10 dans le domaine et +0,14 sur les légendes de test,
+`ref_sim` +0,08 (au-delà de l'incertitude) ; `clip_t` −0,6 dans le domaine mais −1,6 hors domaine ;
+`max_train_sim` +0,11 ; `seed_sim` +0,31 ; perte de validation +1,85 %. Style nettement acquis, au
+prix d'un surapprentissage visible (compositions moins variées, léger effet sur les prompts sans jeton).
 Résultats de la première LoRA (rang 8, 500 étapes) : gain de style modeste (+0,06 dans le
 domaine), dans les marges d'incertitude ; pas de fuite hors domaine ; diversité en baisse
 (`seed_sim` 0,48 → 0,62 dans le domaine). Détails : [README](../README.md#résultats-principaux).
@@ -73,6 +77,8 @@ domaine), dans les marges d'incertitude ; pas de fuite hors domaine ; diversité
 
 - Très petit jeu de données (30 images) : diversité limitée, plusieurs images d'un même auteur
   et de quelques sites (surtout des monuments restaurés et visités).
+- Surapprentissage : au-delà d'environ 500 étapes, la perte de validation remonte et la diversité
+  entre graines baisse ; la version rang 32 dégrade légèrement les prompts hors domaine.
 - Le style appris reste partiel : géométrie des rosaces souvent approximative, motifs parfois
   proches du carreau peint plutôt que de la mosaïque taillée.
 - Les métriques automatiques (CLIP, DINOv2) sont des approximations : elles ne remplacent pas
