@@ -1,0 +1,5 @@
+run_name,category,clip_t_mean,clip_t_std,style_sim_mean,style_sim_std,ref_sim_mean,ref_sim_std,max_train_sim_mean,max_train_sim_std,seed_sim_mean,seed_sim_std
+grid_r8_s2000,in_domain,27.1878,3.9552,0.5704,0.1399,,,0.6593,0.1616,0.6981,0.1991
+grid_r8_s2000,out_of_domain,26.2189,2.1821,0.013,0.0485,,,0.0801,0.0316,0.5922,0.1392
+grid_r8_s2000,test_captions,26.4416,3.9183,0.6052,0.1144,0.5448,0.1375,0.7097,0.0999,0.7488,0.0669
+grid_r8_s2000,transfer,29.1387,3.2009,0.2523,0.1019,,,0.3373,0.1225,0.7233,0.0749

@@ -1,0 +1,92 @@
+{
+  "run_name": "r32_s2000",
+  "rank": 32,
+  "alpha": 32,
+  "max_steps": 2000,
+  "batch_size": 2,
+  "epochs": 66.67,
+  "trainable_params": 6377472,
+  "trainable_pct": 0.7365,
+  "adapter_size_mb": {
+    "250": 24.37,
+    "500": 24.37,
+    "1000": 24.37,
+    "2000": 24.37
+  },
+  "train_seconds": 1222.6,
+  "seconds_per_step": 0.611,
+  "peak_vram_gb": 2.241,
+  "device": "Tesla T4",
+  "mixed_precision": "fp16",
+  "val_loss_initial": 0.120621,
+  "val_loss_final": 0.122854,
+  "val_loss_best": 0.120496,
+  "val_loss_best_step": 150,
+  "train_loss_last50": 0.077264,
+  "checkpoints": {
+    "250": "outputs/r32_s2000/step_250",
+    "500": "outputs/r32_s2000/step_500",
+    "1000": "outputs/r32_s2000/step_1000",
+    "2000": "outputs/r32_s2000/step_2000"
+  },
+  "config": {
+    "run_name": "r32_s2000",
+    "model": {
+      "id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "resolution": 512
+    },
+    "data": {
+      "train_dir": "data/processed/train",
+      "test_dir": "data/processed/test"
+    },
+    "lora": {
+      "rank": 32,
+      "alpha": 32,
+      "dropout": 0.0,
+      "target_modules": [
+        "to_q",
+        "to_k",
+        "to_v",
+        "to_out.0"
+      ]
+    },
+    "train": {
+      "max_steps": 2000,
+      "batch_size": 2,
+      "gradient_accumulation_steps": 1,
+      "learning_rate": 0.0001,
+      "lr_scheduler": "constant_with_warmup",
+      "warmup_steps": 25,
+      "weight_decay": 0.0,
+      "max_grad_norm": 1.0,
+      "snr_gamma": 5.0,
+      "noise_offset": 0.0,
+      "random_flip": true,
+      "mixed_precision": "fp16",
+      "gradient_checkpointing": true,
+      "seed": 42
+    },
+    "logging": {
+      "eval_every": 50,
+      "val_timesteps": [
+        100,
+        300,
+        500,
+        700,
+        900
+      ],
+      "val_seed": 0,
+      "save_steps": [
+        250,
+        500,
+        1000,
+        2000
+      ]
+    },
+    "output": {
+      "dir": "outputs",
+      "tables_dir": "results/tables",
+      "figures_dir": "results/figures"
+    }
+  }
+}
