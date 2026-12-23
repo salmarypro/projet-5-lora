@@ -2,9 +2,11 @@
 
 Usage :
     python -m lora_zellige.compare --config configs/baseline.yaml --runs baseline r8_s500 --name phase3
+    (--tables-only : sans les planches, quand les images générées ne sont pas sur la machine)
 
 Sorties :
     results/tables/comparison_<name>.csv           métriques par catégorie, coût de génération
+    results/tables/comparison_<name>_paired.csv    écarts au premier run, avec intervalle à 95 %
     results/figures/comparison_<name>_<cat>.jpg    planches côte à côte (seed fixe)
 """
 
@@ -19,6 +21,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -39,6 +42,41 @@ def comparison_table(runs: list[str], tables: Path) -> pd.DataFrame:
     table = pd.concat(frames, ignore_index=True)
     table["run_name"] = pd.Categorical(table["run_name"], categories=runs, ordered=True)
     return table.sort_values(["category", "run_name"]).reset_index(drop=True)
+
+
+def paired_differences(ref: pd.DataFrame, other: pd.DataFrame, n_boot: int = 5000,
+                       seed: int = 0) -> pd.DataFrame:
+    """Écart moyen (other - ref) par catégorie, à prompt et seed identiques.
+
+    Intervalle à 95 % par bootstrap sur les prompts : les seeds d'un même prompt ne sont pas
+    indépendantes. Avec 4 à 8 prompts par catégorie, il reste approximatif.
+    """
+    rng = np.random.default_rng(seed)
+    merged = ref.merge(other, on=["category", "prompt_id", "seed"], suffixes=("_ref", "_run"))
+    rows = []
+    for metric in ["clip_t", "style_sim", "ref_sim", "max_train_sim"]:
+        for category, group in merged.groupby("category"):
+            diff = group[f"{metric}_run"] - group[f"{metric}_ref"]
+            if diff.isna().all():
+                continue
+            by_prompt = diff.groupby(group["prompt_id"]).mean().to_numpy()
+            boot = rng.choice(by_prompt, size=(n_boot, len(by_prompt))).mean(axis=1)
+            low, high = np.percentile(boot, [2.5, 97.5])
+            rows.append({"metric": metric, "category": category, "diff": diff.mean(),
+                         "ci_low": low, "ci_high": high, "n_prompts": len(by_prompt),
+                         "n_images": len(diff), "beyond_noise": bool(low > 0 or high < 0)})
+    return pd.DataFrame(rows)
+
+
+def paired_table(runs: list[str], tables: Path) -> pd.DataFrame:
+    """Écarts de chaque run au premier de la liste (la référence)."""
+    per_image = {r: pd.read_csv(tables / f"{r}_metrics_per_image.csv") for r in runs}
+    frames = []
+    for run in runs[1:]:
+        frame = paired_differences(per_image[runs[0]], per_image[run])
+        frame.insert(0, "run_name", run)
+        frames.append(frame)
+    return pd.concat(frames, ignore_index=True)
 
 
 def side_by_side(samples: Path, runs: list[str], category: str, seed: int, trigger: str,
@@ -80,6 +118,7 @@ def main() -> None:
     parser.add_argument("--runs", nargs="+", required=True)
     parser.add_argument("--name", required=True, help="suffixe des fichiers produits")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--tables-only", action="store_true", help="ne pas produire les planches")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -92,6 +131,14 @@ def main() -> None:
     cols = ["category", "run_name", "clip_t_mean", "style_sim_mean", "ref_sim_mean",
             "max_train_sim_mean", "seed_sim_mean", "gen_seconds_per_image"]
     print(table[cols].round(3).to_string(index=False))
+
+    if len(args.runs) > 1:
+        paired = paired_table(args.runs, tables).round(4)
+        paired.to_csv(tables / f"comparison_{args.name}_paired.csv", index=False)
+        print(f"\nÉcarts à {args.runs[0]} (intervalle à 95 %) :")
+        print(paired.to_string(index=False))
+    if args.tables_only:
+        return
 
     in_all_runs = set.intersection(*[
         set(pd.read_csv(samples / r / "generations.csv")["category"]) for r in args.runs
