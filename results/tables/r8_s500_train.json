@@ -1,0 +1,86 @@
+{
+  "run_name": "r8_s500",
+  "rank": 8,
+  "alpha": 8,
+  "max_steps": 500,
+  "batch_size": 2,
+  "epochs": 16.67,
+  "trainable_params": 1594368,
+  "trainable_pct": 0.1852,
+  "adapter_size_mb": {
+    "250": 6.12,
+    "500": 6.12
+  },
+  "train_seconds": 319.6,
+  "seconds_per_step": 0.639,
+  "peak_vram_gb": 2.179,
+  "device": "Tesla T4",
+  "mixed_precision": "fp16",
+  "val_loss_initial": 0.12062,
+  "val_loss_final": 0.120843,
+  "val_loss_best": 0.120518,
+  "val_loss_best_step": 175,
+  "train_loss_last50": 0.090341,
+  "checkpoints": {
+    "250": "outputs/r8_s500/step_250",
+    "500": "outputs/r8_s500/step_500"
+  },
+  "config": {
+    "run_name": "r8_s500",
+    "model": {
+      "id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "resolution": 512
+    },
+    "data": {
+      "train_dir": "data/processed/train",
+      "test_dir": "data/processed/test"
+    },
+    "lora": {
+      "rank": 8,
+      "alpha": 8,
+      "dropout": 0.0,
+      "target_modules": [
+        "to_q",
+        "to_k",
+        "to_v",
+        "to_out.0"
+      ]
+    },
+    "train": {
+      "max_steps": 500,
+      "batch_size": 2,
+      "gradient_accumulation_steps": 1,
+      "learning_rate": 0.0001,
+      "lr_scheduler": "constant_with_warmup",
+      "warmup_steps": 25,
+      "weight_decay": 0.0,
+      "max_grad_norm": 1.0,
+      "snr_gamma": 5.0,
+      "noise_offset": 0.0,
+      "random_flip": true,
+      "mixed_precision": "fp16",
+      "gradient_checkpointing": true,
+      "seed": 42
+    },
+    "logging": {
+      "eval_every": 25,
+      "val_timesteps": [
+        100,
+        300,
+        500,
+        700,
+        900
+      ],
+      "val_seed": 0,
+      "save_steps": [
+        250,
+        500
+      ]
+    },
+    "output": {
+      "dir": "outputs",
+      "tables_dir": "results/tables",
+      "figures_dir": "results/figures"
+    }
+  }
+}
