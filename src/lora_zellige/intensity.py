@@ -36,9 +36,13 @@ from lora_zellige.prompts import build_jobs, strip_trigger  # noqa: E402
 CURVES = [
     ("style_sim", "in_domain", "Style (dans le domaine)"),
     ("style_sim", "transfer", "Style (transfert)"),
+    ("ref_sim", "test_captions", "Proximité aux images de test"),
     ("clip_t", "in_domain", "Respect du texte (dans le domaine)"),
+    ("clip_t", "out_of_domain", "Respect du texte (hors domaine)"),
     ("style_sim", "out_of_domain", "Fuite de style (hors domaine)"),
 ]
+# la grille a montré une baisse de clip_t hors domaine et de la diversité aux fortes capacités :
+# le balayage vérifie si une intensité réduite les corrige
 STRIP_PROMPTS = ["in_domain_00", "in_domain_02", "transfer_00", "transfer_02", "out_of_domain_00"]
 
 
@@ -51,14 +55,14 @@ def metrics_row(tables: Path, run: str, scale: float) -> dict:
     row = {"scale": scale, "run_name": run}
     for metric, category, _ in CURVES:
         row[f"{metric}_{category}"] = t.loc[category, f"{metric}_mean"]
-    row["ref_sim_test_captions"] = t.loc["test_captions", "ref_sim_mean"]
     row["max_train_sim_in_domain"] = t.loc["in_domain", "max_train_sim_mean"]
+    row["seed_sim_in_domain"] = t.loc["in_domain", "seed_sim_mean"]
     return row
 
 
 def plot_curves(df: pd.DataFrame, out: Path) -> None:
-    fig, axes = plt.subplots(1, len(CURVES), figsize=(3.6 * len(CURVES), 3.4))
-    for ax, (metric, category, title) in zip(axes, CURVES):
+    fig, axes = plt.subplots(2, 3, figsize=(11, 6.4))
+    for ax, (metric, category, title) in zip(axes.flat, CURVES):
         ax.plot(df["scale"], df[f"{metric}_{category}"], "o-")
         ax.axvline(1.0, color="0.6", ls=":", lw=1)
         ax.set_title(title, fontsize=9)
