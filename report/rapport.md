@@ -12,8 +12,11 @@ réentraîner le modèle : une adaptation LoRA de quelques millions de paramètr
 30 photographies libres de droits. Un protocole d'évaluation unique (22 prompts × 3 graines,
 cinq métriques automatiques) compare le modèle de base et chaque adaptation selon les trois
 critères du cahier des charges : respect du texte, coût, surapprentissage. Une grille fait varier
-le rang (4 à 32) et le nombre d'étapes (250 à 2000). *[Conclusion chiffrée à compléter après les
-phases 4 et 5.]* Une application de démonstration permet d'écrire un prompt, de régler
+le rang (4 à 32) et le nombre d'étapes (250 à 2000). La LoRA retenue (rang 32, 2000 étapes, 20 minutes
+d'entraînement sur un GPU T4, 24 Mo) transmet nettement le style, avec des gains au-delà de
+l'incertitude, mais surapprend : diversité réduite et respect du texte dégradé hors domaine à pleine
+intensité. Utilisée à l'intensité 0,5, elle conserve 61 % du gain de style sans aucune dégradation
+mesurable du respect du texte. Une application de démonstration permet d'écrire un prompt, de régler
 l'intensité de la LoRA et de comparer avant / après.
 
 ---
@@ -218,9 +221,39 @@ modifier après coup, et signalons cette lacune.
 pour moitié moins d'entraînement (10 minutes), un adaptateur 4 fois plus léger (6,1 Mo), aucune
 dégradation hors domaine (`clip_t` +0,7) et une perte de diversité plus modérée.
 
-**Intensité.** *[À compléter avec `intensity.csv`, `intensity_courbes.png` et
-`intensity_planche.jpg` : effet d'une intensité de 0,25 à 1,5 sur le style, le respect du texte
-(dans le domaine et hors domaine) et la fuite.]*
+**Intensité.** La LoRA retenue est évaluée aux intensités 0,25 à 1,5 avec le protocole complet.
+À l'intensité 1,0, les métriques retrouvent exactement celles de la grille : la génération est
+reproductible.
+
+| Intensité | Gain de style* | `clip_t` domaine | `clip_t` hors domaine | Style en transfert |
+|---|---|---|---|---|
+| 0 (baseline) | – | 28,4 | 26,2 | 0,22 |
+| 0,25 | +0,041 | 29,2 | 26,2 | 0,22 |
+| **0,5** | **+0,065** | **29,1** | **26,0** | 0,22 |
+| 0,75 | +0,091 | 26,6 | 25,2 † | 0,22 |
+| 1,0 | +0,106 | 27,8 | 24,6 † | 0,30 |
+| 1,25 | +0,094 | 27,1 | 24,5 † | 0,41 |
+| 1,5 | +0,075 | 26,1 | 25,3 | 0,51 |
+
+\* gain significatif à toutes les intensités. † baisse de `clip_t` hors domaine au-delà de
+l'incertitude.
+
+![Effet de l'intensité](../results/figures/intensity_courbes.png)
+
+![Même prompt, même graine, intensité croissante](../results/figures/intensity_planche.jpg)
+
+- Le style progresse dès 0,25 et culmine dans le domaine à 1,0.
+- Le respect du texte reste intact jusqu'à 0,5 ; hors domaine, il baisse nettement à partir de 0,75.
+  Sur la planche, le décor du chat change à partir de 0,75.
+- Le style ne s'applique aux objets nouveaux qu'à partir de 1,0 ; au-delà de 1,25, il écrase le sujet
+  (théière et piscine noyées dans la mosaïque) et les métriques de style dans le domaine redescendent.
+- L'intensité ne change pas le coût : 4,5 s par image et 3,2 Go de VRAM à toutes les intensités.
+
+**Intensité recommandée : 0,5.** C'est la plus forte intensité sans dégradation mesurable du respect du
+texte ; elle conserve 61 % du gain de style maximal et corrige la dérive hors domaine de la LoRA
+retenue. Ce réglage, choisi après lecture des courbes, repose sur un critère explicite (aucun écart
+de `clip_t` au-delà de l'incertitude). L'intensité est ainsi un levier simple, sans coût, contre le
+surapprentissage.
 
 ---
 
@@ -232,7 +265,7 @@ Application Gradio (`demo/app.py`, lancée sur Colab par `notebooks/05_demo.ipyn
 3. comparer le modèle de base et le modèle adapté avec la même graine ;
 4. balayer l'intensité sur une même image.
 
-Vidéo : `demo/demo_zellige.mp4`.
+L'intensité par défaut est 0,5, la valeur recommandée par la phase 5. Vidéo : `demo/demo_zellige.mp4`.
 
 ---
 
@@ -273,8 +306,24 @@ l'adaptateur : [docs/fiche_modele.md](../docs/fiche_modele.md).
 
 ## 8. Conclusion
 
-*[À compléter après les phases 4 et 5 : réponse chiffrée aux trois questions de l'introduction
-et LoRA recommandée.]*
+1. **Une LoRA apprise sur 30 images transmet-elle le style ?** Oui. Les meilleures adaptations
+   améliorent toutes les métriques de style au-delà de l'incertitude (jusqu'à +0,10 de similarité au
+   style dans le domaine et +0,14 sur les légendes de test), et l'effet visuel est net : pièces
+   taillées, rosaces étoilées, niches et murs entièrement carrelés.
+2. **Effet du rang et des étapes ?** Le nombre d'étapes compte plus que le rang. À 500 étapes, le rang
+   ne change rien de mesurable ; à 2000 étapes, les grands rangs apportent plus de style, mais aussi
+   plus de proximité aux images d'entraînement. La perte de validation remonte dès 150 à 550 étapes :
+   avec 30 images, le surapprentissage arrive vite.
+3. **À quel prix ?** Faible en calcul : 0,61 s par étape et 2,2 Go de VRAM quel que soit le rang, de 2,5
+   à 20 minutes d'entraînement, des adaptateurs de 3 à 24 Mo, et 10 % de temps de génération en plus.
+   Le vrai coût est le surapprentissage : diversité réduite et dégradation des prompts hors domaine à
+   pleine intensité.
+
+**Recommandation.** La LoRA rang 32, 2000 étapes, utilisée à l'intensité 0,5 : 61 % du gain de style
+maximal, sans dégradation mesurable du respect du texte. Pour un budget minimal, la LoRA rang 8,
+1000 étapes (10 minutes, 6 Mo) offre un bon compromis sans dégrader les prompts hors domaine.
+Prochaines étapes : faire juger les images par des artisans, élargir le jeu de données et intégrer
+la diversité et le respect du texte hors domaine dans la règle de choix.
 
 ---
 

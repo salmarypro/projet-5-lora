@@ -20,9 +20,9 @@ Le cahier des charges est dans [docs/Projet5_LoRA.md](docs/Projet5_LoRA.md).
 | 2 | Baseline (modèle sans LoRA) | fait |
 | 3 | Première LoRA (rang 8, 500 étapes) | fait |
 | 4 | Grille d'expériences (rangs, étapes) | fait |
-| 5 | Évaluation : choix de la LoRA, compromis coût/qualité, intensité | choix fait (rang 32, 2000 étapes) ; balayage d'intensité à exécuter (Colab) |
-| 6 | Démo Gradio avant / après | code prêt et testé, attend la LoRA retenue |
-| 7 | Rapport, fiche modèle, éthique | rédigés, résultats finaux à intégrer |
+| 5 | Évaluation : choix de la LoRA, compromis coût/qualité, intensité | fait (rang 32 / 2000 étapes, intensité recommandée 0,5) |
+| 6 | Démo Gradio avant / après | prête ; vidéo à enregistrer |
+| 7 | Rapport, fiche modèle, éthique | fait |
 
 ## Organisation du dépôt
 
@@ -202,6 +202,26 @@ respectés ; voir `results/figures/phase5_pareto.png`). Ses signes de surapprent
 garde-fous : c'est une limite de la règle, discutée dans le rapport. Le balayage d'intensité vérifie
 si une intensité réduite les corrige. Alternative économique sur le front de Pareto : **rang 8,
 1000 étapes** (10 min d'entraînement, 6 Mo, aucune dégradation hors domaine).
+
+### Intensité de la LoRA retenue (phase 5)
+
+| Intensité | Gain de style* | `clip_t` domaine | `clip_t` hors domaine | Style en transfert |
+|---|---|---|---|---|
+| 0 (baseline) | – | 28,4 | 26,2 | 0,22 |
+| 0,25 | +0,041 | 29,2 | 26,2 | 0,22 |
+| **0,5** | **+0,065** | **29,1** | **26,0** | 0,22 |
+| 0,75 | +0,091 | 26,6 | 25,2 † | 0,22 |
+| 1,0 | +0,106 | 27,8 | 24,6 † | 0,30 |
+| 1,25 | +0,094 | 27,1 | 24,5 † | 0,41 |
+| 1,5 | +0,075 | 26,1 | 25,3 | 0,51 |
+
+\* toutes les intensités améliorent le style au-delà du bruit. † baisse de `clip_t` hors domaine au-delà
+du bruit (intervalle à 95 %). Figures : `results/figures/intensity_courbes.png`, `intensity_planche.jpg`.
+
+**Intensité recommandée : 0,5**, la plus forte sans dégradation mesurable du respect du texte (61 % du
+gain de style maximal) : elle corrige la dérive hors domaine observée à 1,0. Le style ne passe aux
+objets nouveaux qu'à partir de 1,0, et l'écrase au-delà de 1,25. L'intensité ne change pas le coût
+(4,5 s par image et 3,2 Go à toutes les intensités). C'est la valeur par défaut de la démo.
 
 ## Livrables
 

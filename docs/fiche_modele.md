@@ -9,7 +9,7 @@
 | Domaine | Zellige marocain : mosaïques de pièces d'émail taillées, rosaces étoilées |
 | Jeton de style | `zlg_style, zellige mosaic,` en tête du prompt |
 | Parties adaptées | Projections d'attention de l'UNet (`to_q`, `to_k`, `to_v`, `to_out.0`) ; encodeur de texte et VAE gelés |
-| Version retenue | rang 32, 2000 étapes (6,4 millions de paramètres, 24,4 Mo) ; alternative légère : rang 8, 1000 étapes (1,6 million, 6,1 Mo) ; intensité recommandée *[après le balayage d'intensité]* |
+| Version retenue | rang 32, 2000 étapes (6,4 millions de paramètres, 24,4 Mo) ; alternative légère : rang 8, 1000 étapes (1,6 million, 6,1 Mo) ; intensité recommandée : **0,5** |
 | Format | `pytorch_lora_weights.safetensors` (format diffusers), hors du dépôt Git |
 | Auteure | salma (compte GitHub `salmarypro`) |
 
@@ -69,6 +69,11 @@ gain de style moyen +0,106 ; `style_sim` +0,10 dans le domaine et +0,14 sur les 
 `ref_sim` +0,08 (au-delà de l'incertitude) ; `clip_t` −0,6 dans le domaine mais −1,6 hors domaine ;
 `max_train_sim` +0,11 ; `seed_sim` +0,31 ; perte de validation +1,85 %. Style nettement acquis, au
 prix d'un surapprentissage visible (compositions moins variées, léger effet sur les prompts sans jeton).
+
+**Intensité.** À 0,5, la LoRA conserve 61 % du gain de style (+0,065) sans aucune dégradation mesurable
+du respect du texte (`clip_t` +0,6 dans le domaine, −0,3 hors domaine, dans l'incertitude). La
+dégradation hors domaine apparaît à partir de 0,75 ; au-delà de 1,25, le style écrase le sujet.
+Utiliser 0,5 par défaut, 1,0 pour appliquer le style à des objets nouveaux.
 Résultats de la première LoRA (rang 8, 500 étapes) : gain de style modeste (+0,06 dans le
 domaine), dans les marges d'incertitude ; pas de fuite hors domaine ; diversité en baisse
 (`seed_sim` 0,48 → 0,62 dans le domaine). Détails : [README](../README.md#résultats-principaux).
