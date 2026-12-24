@@ -3,7 +3,8 @@
 Application Gradio pour :
 
 1. écrire un prompt ;
-2. régler l'intensité de la LoRA (0 = modèle de base, 1 = intensité d'entraînement, jusqu'à 1,5) ;
+2. régler l'intensité de la LoRA (0 = modèle de base, 1 = intensité d'entraînement, jusqu'à 1,5).
+   Par défaut : **0,5**, l'intensité recommandée par la phase 5 (style net, respect du texte intact) ;
 3. comparer le modèle de base et le modèle adapté, **avec la même graine** : seule la LoRA change.
 
 Un bouton « Balayer l'intensité » génère la même image de 0 à 1,5, pour voir le style apparaître.
@@ -16,7 +17,7 @@ Le notebook récupère la LoRA retenue en phase 5 dans Google Drive et affiche u
 En local, avec un GPU NVIDIA :
 
 ```bash
-python demo/app.py --lora outputs/r8_s2000/step_1000   # dossier contenant pytorch_lora_weights.safetensors
+python demo/app.py --lora outputs/r32_s2000/step_2000   # dossier contenant pytorch_lora_weights.safetensors
 ```
 
 Sans GPU, l'application fonctionne mais une image prend plusieurs minutes.

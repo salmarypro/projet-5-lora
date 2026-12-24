@@ -109,7 +109,8 @@ def build_ui(demo: ZelligeDemo):
                                     value="a wall fountain with a tiled arched niche")
                 add_trigger = gr.Checkbox(value=True,
                                           label=f"Ajouter le jeton de style « {demo.trigger.strip(' ,')} »")
-                scale = gr.Slider(0.0, 1.5, value=1.0, step=0.05, label="Intensité de la LoRA")
+                scale = gr.Slider(0.0, 1.5, value=0.5, step=0.05,
+                                  label="Intensité de la LoRA (0,5 recommandé ; 1 et plus : style plus fort)")
                 seed = gr.Number(value=0, precision=0, label="Graine")
                 with gr.Accordion("Réglages avancés", open=False):
                     steps = gr.Slider(10, 50, value=25, step=1, label="Nombre de pas")
