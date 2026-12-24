@@ -1,0 +1,8 @@
+scale,lora,run_name,style_sim_in_domain,style_sim_transfer,ref_sim_test_captions,clip_t_in_domain,clip_t_out_of_domain,style_sim_out_of_domain,max_train_sim_in_domain,seed_sim_in_domain
+0.0,,baseline,0.5194,0.2193,0.5011,28.4436,26.2236,0.0122,0.5989,0.478
+0.25,/content/drive/MyDrive/projet-5-lora/phase4/outputs/r32_s2000/step_2000,intensity_x025,0.5659,0.2238,0.5431,29.1566,26.1963,0.0073,0.6416,0.5885
+0.5,/content/drive/MyDrive/projet-5-lora/phase4/outputs/r32_s2000/step_2000,intensity_x050,0.5778,0.2173,0.567,29.058,25.9701,0.0167,0.6699,0.679
+0.75,/content/drive/MyDrive/projet-5-lora/phase4/outputs/r32_s2000/step_2000,intensity_x075,0.5797,0.2149,0.5913,26.6393,25.2213,0.0145,0.6639,0.6882
+1.0,/content/drive/MyDrive/projet-5-lora/phase4/outputs/r32_s2000/step_2000,intensity_x100,0.6179,0.2996,0.583,27.8311,24.5839,0.0088,0.7096,0.788
+1.25,/content/drive/MyDrive/projet-5-lora/phase4/outputs/r32_s2000/step_2000,intensity_x125,0.6091,0.4132,0.5629,27.1039,24.5045,0.0094,0.6941,0.6934
+1.5,/content/drive/MyDrive/projet-5-lora/phase4/outputs/r32_s2000/step_2000,intensity_x150,0.5627,0.5081,0.5702,26.1043,25.3459,0.0207,0.6393,0.6578

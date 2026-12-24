@@ -1,0 +1,5 @@
+run_name,category,clip_t_mean,clip_t_std,style_sim_mean,style_sim_std,ref_sim_mean,ref_sim_std,max_train_sim_mean,max_train_sim_std,seed_sim_mean,seed_sim_std
+intensity_x050,in_domain,29.058,2.1149,0.5778,0.1109,,,0.6699,0.1079,0.679,0.146
+intensity_x050,out_of_domain,25.9701,1.9031,0.0167,0.0414,,,0.0791,0.0272,0.6295,0.1537
+intensity_x050,test_captions,29.1242,2.1004,0.567,0.15,0.567,0.1073,0.6698,0.1187,0.6742,0.0826
+intensity_x050,transfer,28.1054,3.2754,0.2173,0.0979,,,0.3324,0.1512,0.7364,0.1029
